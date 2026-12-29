@@ -1,0 +1,22 @@
+{
+ "Precise": {
+  "model": "yolo11m",
+  "score": 0.843,
+  "finds": 0.765
+ },
+ "Fast": {
+  "model": "yolo11s",
+  "score": 0.8081,
+  "finds": 0.745
+ },
+ "Balanced": {
+  "model": "yolo26s",
+  "score": 0.8023,
+  "finds": 0.7543
+ },
+ "Max": {
+  "model": "yolo26m",
+  "score": 0.854,
+  "finds": 0.8
+ }
+}

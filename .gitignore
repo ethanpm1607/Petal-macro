@@ -1,0 +1,12 @@
+# never upload these
+settings/
+stats/
+backup/
+.venv/
+__pycache__/
+.env
+*.7z
+*.zip
+nm_config*.ini
+web_key.txt
+tad-sync-bot/*.json

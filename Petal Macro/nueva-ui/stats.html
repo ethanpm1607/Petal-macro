@@ -1,0 +1,162 @@
+<!doctype html>
+<!-- Modified version of Natro Macro (Natro Team), GPL-3.0. STATS REPORT.bat fills this page. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Petal Macro - Stats</title>
+<style>
+:root{color-scheme:light;--page:#f9f9f9;--card:#fff;--ink:#191919;--ink2:#666;--grid:#e7e7e7;--axis:#c2c2c2;--ring:rgba(11,11,11,.1);--s1:#257de0;--s2:#f47230;--s3:#00b894;--s4:#f2a600;--s5:#ee7fac;--none:#efefef;--r1:#cce3fd;--r2:#84b9f3;--r3:#257de0;--r4:#0f4a96}
+@media (prefers-color-scheme:dark){:root{color-scheme:dark;--page:#0b0b0b;--card:#191919;--ink:#efefef;--ink2:#9c9c9c;--grid:#303030;--axis:#474747;--ring:rgba(255,255,255,.1);--s1:#338ced;--s2:#e76624;--s3:#00a888;--s4:#d28e05;--s5:#e24d8b;--none:#262626;--r1:#0e3d7e;--r2:#1b64be;--r3:#519ced;--r4:#b6d5f8}}
+*{box-sizing:border-box}body{margin:0;background:var(--page);color:var(--ink);font:14px/20px system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:1120px;margin:0 auto;padding:24px 20px 60px;display:grid;gap:16px}
+header{display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px}h1{font-size:20px;line-height:26px;margin:0 auto 0 0}h2{font-size:15px;margin:0}p{margin:2px 0 0;color:var(--ink2)}
+select{font:inherit;color:inherit;background:var(--card);border:1px solid var(--axis);border-radius:8px;padding:7px 10px}
+section{background:var(--card);border:1px solid var(--ring);border-radius:12px;padding:16px 18px;min-width:0}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}.tiles section{padding:12px 16px}.tiles span{color:var(--ink2)}.tiles b{display:block;font-size:26px;line-height:34px;font-weight:600}.tiles section:first-child b{font-size:48px;line-height:54px}.tiles section:first-child{grid-column:span 2}
+svg{display:block;width:100%;margin-top:12px;overflow:visible}svg text{fill:var(--ink2);font-size:12px;font-variant-numeric:tabular-nums}svg text.v{fill:var(--ink)}
+.bar{display:flex;gap:2px;height:28px;margin-top:14px}.bar i{border-radius:4px;font-style:normal;font-size:12px;line-height:28px;padding-left:7px;color:#fff;white-space:nowrap;min-width:2px}.bar i.dark{color:#0b0b0b}
+.leg{display:flex;flex-wrap:wrap;gap:4px 16px;margin-top:10px;color:var(--ink2)}.leg i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px}
+details{margin-top:12px}summary{cursor:pointer;color:var(--ink2)}.tw{overflow-x:auto}table{border-collapse:collapse;width:100%;margin-top:8px}th,td{text-align:right;padding:5px 10px;border-top:1px solid var(--grid);font-variant-numeric:tabular-nums;white-space:nowrap}th{color:var(--ink2);font-weight:500;border:0}th:first-child,td:first-child{text-align:left}td.w{white-space:normal;min-width:220px}
+.verdict{font-size:26px;line-height:34px;font-weight:600;margin-top:8px}.scale{display:grid;grid-template-columns:repeat(7,1fr);gap:2px;margin:12px 0 4px}.scale i{height:10px;border-radius:3px;background:var(--grid)}.scale i.on{background:var(--s1)}.ends{display:flex;justify-content:space-between;color:var(--ink2);font-size:12px}ul.tips{margin:12px 0 0;padding-left:20px}
+#tip{position:fixed;z-index:9;pointer-events:none;background:var(--ink);color:var(--page);border-radius:8px;padding:6px 10px;font-size:13px;line-height:18px;white-space:pre;opacity:0}#tip.on{opacity:1}
+.none{color:var(--ink2);padding:18px 0 4px}[tabindex]:focus-visible,select:focus-visible,summary:focus-visible{outline:2px solid var(--s1);outline-offset:2px}
+</style>
+</head>
+<body>
+<main>
+<header><h1>Petal stats</h1><label>Day <select id="day"></select></label></header>
+<div class="tiles" id="tiles"></div>
+<section><h2>Underfill or overfill</h2><div id="fill"></div></section>
+<section><h2>Honey per minute</h2><p>Average of every 5 minutes. A gap means that the macro was closed or the honey could not be read.</p><div id="min"></div></section>
+<section><h2>Honey per hour of the day</h2><p>Honey earned in each hour. Honey that you spend is not subtracted.</p><div id="hour"></div></section>
+<section><h2>Where the time goes</h2><p>Time between the messages of the macro, without the time in pause.</p><div id="time"></div></section>
+<section><h2>Boosts</h2><p>Each strip is the time that the macro was open. The number is how much of that time the boost was active.</p><div id="boost"></div></section>
+<section><h2>Fields</h2><p>Honey arrives when it is converted, so it is counted for the field where you were before converting.</p><div id="field"></div></section>
+<section><h2>Days</h2><p>Honey per hour with the macro running.</p><div id="days"></div></section>
+</main>
+<div id="tip" role="status"></div>
+<!--DATA-->
+<script src="../nueva-ui/fill.js"></script>
+<script>
+const $ = (id) => document.getElementById(id), esc = (s) => String(s).replace(/[&<>"]/g, (c) => '&#' + c.charCodeAt(0) + ';');
+const sec = (s) => { const [h, m, x] = s.split(':').map(Number); return h * 3600 + m * 60 + (x || 0); }, two = (n) => String(Math.floor(n)).padStart(2, '0');
+const hm = (s) => two(s / 3600) + ':' + two(s % 3600 / 60), dur = (s) => s >= 3600 ? Math.floor(s / 3600) + ' h ' + Math.round(s % 3600 / 60) + ' min' : s >= 60 ? Math.floor(s / 60) + ' min ' + (s < 600 ? Math.round(s % 60) + ' s' : '') : Math.round(s) + ' s';
+const big = (n) => { for (const [v, u] of [[1e18, 'Qi'], [1e15, 'Qa'], [1e12, 'T'], [1e9, 'B'], [1e6, 'M'], [1e3, 'K']]) if (n >= v) return +(n / v).toPrecision(3) + u; return String(Math.round(n)); };
+const pct = (a, b) => b ? Math.round(a * 100 / b) + '%' : '0%', sum = (a, f = (x) => x) => a.reduce((t, x) => t + f(x), 0);
+const FIELDS = ['Mountain Top', 'Blue Flower', 'Pine Tree', 'Bamboo', 'Cactus', 'Clover', 'Coconut', 'Dandelion', 'Mushroom', 'Pepper', 'Pineapple', 'Pumpkin', 'Rose', 'Spider', 'Strawberry', 'Stump', 'Sunflower'];
+const BOOSTS = { blueboost: 'Blue boost', redboost: 'Red boost', whiteboost: 'White boost', haste: 'Haste', focus: 'Focus', bombcombo: 'Bomb combo', balloonaura: 'Balloon aura', inspire: 'Inspire', melody: 'Melody', popstar: 'Pop star', bear: 'Bear morph', babylove: 'Baby love', jbshare: 'Jelly bean share', guiding: 'Guiding star', pollenmark: 'Pollen mark', honeymark: 'Honey mark', festivemark: 'Festive mark', clock: 'Wealth Clock', blessing: 'Balloon blessing', bloat: 'Bubble bloat', tideblessing: 'Tide blessing', mondo: 'Mondo', reindeerfetch: 'Reindeer fetch', comforting: 'Comforting', refreshing: 'Refreshing', satisfying: 'Satisfying', motivating: 'Motivating', invigorating: 'Invigorating' };
+const NECTAR = ['comforting', 'refreshing', 'satisfying', 'motivating', 'invigorating'];
+const KINDS = [['Gathering', 's1'], ['Converting', 's2'], ['Traveling', 's3'], ['Resetting', 's4'], ['Other tasks', 's5']], STEP = 6, GAP = 90;
+
+// ---- read
+function load(day) {
+  const text = (k) => (document.querySelector(`script[data-day="${day}"][data-kind="${k}"]`) || { textContent: '' }).textContent.trim();
+  const L = text('.csv').split(/\r?\n/), H = L[0].split(','), col = (n) => H.indexOf(n), names = H.filter((n) => n in BOOSTS), rows = [];
+  for (const l of L.slice(1)) {
+    const c = l.split(','); if (c.length !== H.length || !/ \d\d:\d\d:\d\d$/.test(c[0])) continue;
+    const r = { t: sec(c[0].slice(11)), st: c[1], honey: +c[2] || 0, bag: c[3], b: {} }; for (const n of names) r.b[n] = +c[col(n)] || 0; rows.push(r);
+  }
+  rows.sort((a, b) => a.t - b.t); rows.forEach((r, i) => { const n = rows[i + 1]; r.next = n && n.t - r.t <= GAP ? n.t : r.t + STEP; r.d = r.next - r.t; r.cut = !n || n.t - r.t > GAP; });
+  const ev = text('.events.txt').split(/\r?\n/).map((l) => l.match(/^(\d\d:\d\d:\d\d)\t([^:]+): ?(.*)$/)).filter(Boolean).map((m) => ({ t: sec(m[1]), k: m[2], x: m[3] }));
+  // what the macro was doing at each reading
+  let i = 0, cur = null, field = '', visit = 0; const visits = {};
+  for (const r of rows) {
+    while (i < ev.length && ev[i].t <= r.t) {
+      const e = ev[i++], end = e.k === 'Gathering' && e.x.startsWith('Ended');
+      if (e.k === 'Begin') { field = ''; }
+      if (e.k === 'Traveling' && FIELDS.includes(e.x)) field = e.x;
+      if (e.k === 'Gathering' && !end && e.x.includes(' - Limit')) { const head = e.x.split(' - Limit')[0]; field = FIELDS.find((f) => head.includes(f)) || 'Other'; if (cur !== 'Paused') visits[field] = (visits[field] || 0) + 1; }
+      if (e.k !== 'Collected' && e.k !== 'Boosted' && e.k !== 'Missing') cur = end ? 'Traveling' : e.k === 'Converting' && /Refreshed|Emptied/.test(e.x) ? 'Other tasks' : { Gathering: 'Gathering', Converting: 'Converting', Traveling: 'Traveling', Resetting: 'Resetting', Paused: 'Paused', End: 'Paused' }[e.k] || 'Other tasks';
+    }
+    r.k = cur || { Gather: 'Gathering', Convert: 'Converting' }[r.st] || 'Other tasks'; r.f = field; if (r.k === 'Paused') r.d = 0;
+  }
+  // one honey reading per change, without the misreads
+  const ok = window.honeyReadings ? honeyReadings(rows) : [];
+  const from = (a, b) => { let f = b.f; for (const r of rows) { if (r.t > b.t) break; if (r.t > a.t - 6 && r.k === 'Converting' && r.f) f = r.f; } return f; };
+  const gain = []; for (let j = 1; j < ok.length; j++) { const a = ok[j - 1], b = ok[j]; if (b.h > a.h && b.h <= a.h * 2) gain.push({ a: Math.max(a.t, b.t - 60 * 5), t: b.t, h: b.h - a.h, f: from(a, b) }); }
+  // each gather, from its first message to its last one
+  const gathers = window.fillGathers ? fillGathers(rows.map((r) => ({ t: r.t, bag: r.bag === '' ? null : +r.bag })), ev) : [], converts = window.fillConverts ? fillConverts(rows) : [];
+  const D = { gathers, converts, day, rows, names, visits, gain, run: sum(rows, (r) => r.d), honey: sum(gain, (g) => g.h), last: ok.length ? ok[ok.length - 1].h : 0 };
+  D.perHour = D.run ? D.honey * 3600 / D.run : 0; return D;
+}
+const days = [...new Set([...document.querySelectorAll('script[data-day]')].map((s) => s.dataset.day))].sort(), ALL = {}; for (const d of days) { const D = load(d); if (D.rows.length) ALL[d] = D; }
+
+// ---- draw
+const none = (t = 'No data yet') => `<div class="none">${t}</div>`;
+const table = (head, rows, open) => `<details${open ? ' open' : ''}><summary>Table</summary><div class="tw"><table><tr>${head.map((h) => `<th>${h}</th>`).join('')}</tr>${rows.map((r) => `<tr>${r.map((c) => `<td${String(c).length > 60 ? ' class="w"' : ''}>${esc(c)}</td>`).join('')}</tr>`).join('')}</table></div></details>`;
+function ticks(max) { if (!max) return [0, 1]; const raw = max / 4, p = 10 ** Math.floor(Math.log10(raw)), s = [1, 2, 2.5, 5, 10].find((k) => k * p >= raw) * p, a = []; for (let v = 0; v < max + s; v += s) a.push(v); return a; }
+const W = 1080, X0 = 56, Hh = 200;
+const frame = (T, y) => T.map((v) => `<line x1="${X0}" x2="${W}" y1="${y(v)}" y2="${y(v)}" stroke="var(${v ? '--grid' : '--axis'})"/><text x="${X0 - 8}" y="${y(v) + 4}" text-anchor="end">${big(v)}</text>`).join('');
+const svg = (h, body, label) => `<svg viewBox="0 0 ${W} ${h}" role="img" aria-label="${label}">${body}</svg>`;
+function columns(items, label) { // [name, value, tip]
+  const T = ticks(Math.max(...items.map((i) => i[1]))), top = T[T.length - 1], y = (v) => 18 + (Hh - 18) * (1 - v / top), w = (W - X0) / items.length, b = Math.min(24, w - 2), best = items.reduce((m, i, n) => i[1] > items[m][1] ? n : m, 0);
+  return svg(Hh + 26, frame(T, y) + items.map(([n, v, tip], i) => { const x = X0 + w * i + (w - b) / 2, h = Hh - y(v), r = Math.min(4, h, b / 2); return `<g tabindex="0" data-tip="${esc(tip)}"><rect x="${X0 + w * i}" y="0" width="${w}" height="${Hh + 24}" fill="transparent"/>${h > 0 ? `<path fill="var(--s1)" d="M${x} ${Hh}V${y(v) + r}q0 ${-r} ${r} ${-r}H${x + b - r}q${r} 0 ${r} ${r}V${Hh}z"/>` : ''}${i === best && v ? `<text class="v" x="${x + b / 2}" y="${y(v) - 6}" text-anchor="middle">${big(v)}</text>` : ''}<text x="${x + b / 2}" y="${Hh + 18}" text-anchor="middle">${n}</text></g>`; }).join(''), label);
+}
+function honeyMin(D) {
+  if (!D.gain.length) return none('The honey could not be read yet');
+  const B = 300, a = Math.floor(D.rows[0].t / B), z = Math.floor(D.rows[D.rows.length - 1].next / B), v = Array(z - a + 1).fill(0), on = Array(z - a + 1).fill(0);
+  for (const r of D.rows) on[Math.floor(r.t / B) - a] += r.d;
+  for (const g of D.gain) for (let t = g.a; t < g.t; t = (Math.floor(t / B) + 1) * B) { const e = Math.min(g.t, (Math.floor(t / B) + 1) * B); v[Math.floor(t / B) - a] += g.h * (e - t) / Math.max(1, g.t - g.a); }
+  const p0 = v.length > 2, p = v.map((h, i) => on[i] >= (p0 ? 150 : 1) ? h / on[i] * 60 : null), T = ticks(Math.max(...p)), top = T[T.length - 1], x = (i) => X0 + (W - X0 - 8) * (p.length > 1 ? i / (p.length - 1) : .5), y = (h) => 10 + (Hh - 10) * (1 - h / top);
+  let lines = '', run = []; const flush = () => { if (run.length) { const s = run.map((i) => `${x(i)} ${y(p[i])}`).join('L'); lines += `<path d="M${x(run[0])} ${Hh}L${s}L${x(run[run.length - 1])} ${Hh}z" fill="var(--s1)" fill-opacity=".1"/><path d="M${s}" fill="none" stroke="var(--s1)" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>` + (run.length === 1 ? `<circle cx="${x(run[0])}" cy="${y(p[run[0]])}" r="4" fill="var(--s1)"/>` : ''); } run = []; };
+  p.forEach((h, i) => { if (h === null) flush(); else run.push(i); }); flush();
+  const every = Math.max(1, Math.ceil(p.length / 10)), w = (W - X0) / p.length;
+  return svg(Hh + 26, frame(T, y) + lines + p.map((h, i) => (i % every || p.length - 1 - i < every && i !== p.length - 1 && i % every ? '' : `<text x="${x(i)}" y="${Hh + 18}" text-anchor="middle">${hm((a + i) * B)}</text>`) + (h === null ? '' : `<g class="pt" tabindex="0" data-tip="${hm((a + i) * B)}  ${big(h)} per minute"><rect x="${x(i) - w / 2}" y="0" width="${w}" height="${Hh}" fill="transparent"/><line x1="${x(i)}" x2="${x(i)}" y1="10" y2="${Hh}" stroke="var(--axis)" opacity="0"/><circle cx="${x(i)}" cy="${y(h)}" r="5" fill="var(--s1)" stroke="var(--card)" stroke-width="2" opacity="0"/></g>`)).join(''), 'Honey per minute') + table(['Time', 'Honey per minute'], p.map((h, i) => [hm((a + i) * B), h === null ? '-' : big(h)]));
+}
+function honeyHour(D) {
+  if (!D.gain.length) return none('The honey could not be read yet');
+  const a = Math.floor(D.rows[0].t / 3600), z = Math.floor((D.rows[D.rows.length - 1].next - 1) / 3600), it = [];
+  for (let h = a; h <= z; h++) { const v = sum(D.gain.filter((g) => Math.floor(g.t / 3600) === h), (g) => g.h), on = sum(D.rows.filter((r) => Math.floor(r.t / 3600) === h), (r) => r.d); it.push([two(h) + ':00', v, `${two(h)}:00 to ${two(h + 1)}:00\n${big(v)} honey\nMacro running ${dur(on)}`, on]); }
+  return columns(it, 'Honey per hour') + table(['Hour', 'Honey', 'Macro running'], it.map((i) => [i[0], big(i[1]), dur(i[3])]));
+}
+function time(D) {
+  const it = KINDS.map(([n, c]) => [n, c, sum(D.rows.filter((r) => r.k === n), (r) => r.d)]).filter((i) => i[2]);
+  return `<div class="bar">${it.map(([n, c, s]) => `<i tabindex="0" class="${c === 's4' ? 'dark' : ''}" style="flex:${s} 0 0;background:var(--${c})" data-tip="${n}\n${dur(s)}, ${pct(s, D.run)}" aria-label="${n} ${pct(s, D.run)}">${s / D.run > .05 ? pct(s, D.run) : ''}</i>`).join('')}</div><div class="leg">${it.map(([n, c]) => `<span><i style="background:var(--${c})"></i>${n}</span>`).join('')}</div>` + table(['What', 'Time', 'Share', 'Per hour'], it.map(([n, , s]) => [n, dur(s), pct(s, D.run), dur(s * 3600 / D.run)]), 1);
+}
+function boosts(D) {
+  const seen = D.names.filter((n) => D.rows.some((r) => r.b[n] > 0)).sort((a, b) => Object.keys(BOOSTS).indexOf(a) - Object.keys(BOOSTS).indexOf(b)); if (!seen.length) return none('No boost was seen');
+  const N = Math.min(180, D.rows.length), at = (i) => Math.floor(i * D.rows.length / N), LX = 130, cw = (W - LX - 60) / N, g = D.rows.filter((r) => r.k === 'Gathering'), out = [], T = [];
+  seen.forEach((n, k) => {
+    const max = Math.max(...D.rows.map((r) => r.b[n])), up = sum(D.rows.filter((r) => r.b[n] > 0), (r) => r.d), gt = sum(g, (r) => r.d), gu = sum(g.filter((r) => r.b[n] > 0), (r) => r.d), y = k * 26; let cells = ''; const val = (v) => NECTAR.includes(n) ? Math.round(v) + '%' : 'x' + +v.toFixed(2);
+    for (let i = 0; i < N; i++) { const s = D.rows.slice(at(i), Math.max(at(i) + 1, at(i + 1))), v = sum(s, (r) => r.b[n]) / s.length, c = v <= 0 ? '--none' : '--r' + Math.min(4, Math.ceil(v / max * 4)); cells += `<rect x="${LX + i * cw}" y="${y + 3}" width="${cw}" height="18" shape-rendering="crispEdges" fill="var(${c})" data-tip="${BOOSTS[n]}\n${hm(s[0].t)}  ${v <= 0 ? 'lost' : val(v)}"/>`; }
+    out.push(`<text class="v" x="0" y="${y + 17}">${BOOSTS[n]}</text>${cells}<text class="v" x="${W}" y="${y + 17}" text-anchor="end">${pct(up, D.run)}</text>`);
+    const lost = []; let from = null; D.rows.forEach((r, i) => { const p = D.rows[i - 1]; if (r.b[n] <= 0 && p && p.b[n] > 0 && !p.cut) from = r.t; if (from !== null && (r.b[n] > 0 || r.cut)) { const e = r.b[n] > 0 ? r.t : r.next; if (e - from >= 30) lost.push([from, e - from]); from = null; } });
+    lost.sort((a, b) => b[1] - a[1]); T.push([BOOSTS[n], pct(up, D.run), pct(gu, gt), val(sum(D.rows, (r) => r.b[n] * r.d) / D.run), val(max), lost.length, lost.slice(0, 5).map(([t, d]) => `${hm(t)} (${dur(d).trim()})`).join(', ') || '-']);
+  });
+  const h = seen.length * 26, first = D.rows[0].t, last = D.rows[D.rows.length - 1].t;
+  return svg(h + 20, out.join('') + `<text x="${LX}" y="${h + 14}">${hm(first)}</text><text x="${W - 60}" y="${h + 14}" text-anchor="end">${hm(last)}</text>`, 'Boosts over time') + `<div class="leg"><span><i style="background:var(--none)"></i>Lost</span><span>${[1, 2, 3, 4].map((c) => `<i style="background:var(--r${c});margin-right:2px"></i>`).join('')} Low to high</span></div>` + table(['Boost', 'Active', 'Active while gathering', 'Average', 'Highest', 'Times lost', 'Longest without it'], T, 1);
+}
+function fields(D) {
+  const names = [...new Set(D.rows.map((r) => r.f).filter(Boolean))]; if (!names.length) return none('The macro has not gathered yet');
+  const it = names.map((f) => { const all = D.rows.filter((r) => r.f === f), g = sum(all.filter((r) => r.k === 'Gathering'), (r) => r.d), t = sum(all, (r) => r.d), h = sum(D.gain.filter((x) => x.f === f), (x) => x.h); return { f, g, t, h, p: t ? h * 3600 / t : 0, n: D.visits[f] || 0 }; }).sort((a, b) => b.p - a.p);
+  const max = Math.max(...it.map((i) => i.p)) || 1;
+  return `<p style="margin-top:12px">Honey per hour, with the trip and the converting included</p>` + svg(it.length * 32, it.map((i, k) => { const w = (W - 230) * i.p / max, y = k * 32; return `<g tabindex="0" data-tip="${i.f}\n${big(i.p)} honey per hour\n${big(i.h)} honey, ${i.n} visits"><rect x="0" y="${y}" width="${W}" height="32" fill="transparent"/><text class="v" x="0" y="${y + 20}">${i.f}</text>${w > 1 ? `<path fill="var(--s1)" d="M130 ${y + 6}h${Math.max(0, w - 4)}q4 0 4 4v12q0 4 -4 4h${-Math.max(0, w - 4)}z"/>` : ''}<text class="v" x="${138 + w}" y="${y + 20}">${big(i.p)}</text></g>`; }).join(''), 'Honey per hour by field') + table(['Field', 'Visits', 'Gathering', 'With trips and converting', 'Honey', 'Honey per hour'], it.map((i) => [i.f, i.n, dur(i.g), dur(i.t), big(i.h), big(i.p)]), 1);
+}
+function fill(D) {
+  if (!window.fillCheck) return none('The file nueva-ui\\fill.js is missing');
+  const G = D.rows.filter((r) => r.k === 'Gathering' && r.f === 'Pine Tree'), sec = sum(G, (r) => r.d), has = (n) => D.names.includes(n), mean = (n) => has(n) && sec ? sum(G, (r) => r.b[n] * r.d) / sec : null, end = D.rows[D.rows.length - 1].t, last = (n) => { for (let i = D.rows.length - 1; has(n) && i >= 0 && D.rows[i].t > end - 600; i--) if (D.rows[i].b[n] > 0) return D.rows[i].b[n]; return has(n) ? 0 : null; };
+  const pick = (f, l) => Object.fromEntries(l.map((n) => [n, f(n)])), F = fillCheck({ gathers: D.gathers, hours: D.run / 3600, convertShare: D.run ? sum(D.converts) * 100 / D.run : null, converts: D.converts, gatherBuffs: pick(mean, ['focus', 'blueboost', 'bombcombo']), now: pick(last, ['clock', 'blessing', 'bloat', 'tideblessing']), nectar: pick(last, NECTAR) });
+  return `<div class="verdict">${F.name}</div><p>${F.why}</p>${F.ready ? `<div class="scale" role="img" aria-label="${F.name}">${[-3, -2, -1, 0, 1, 2, 3].map((l) => `<i class="${l === F.level ? 'on' : ''}"></i>`).join('')}</div><div class="ends"><span>Underfill</span><span>Normal</span><span>Overfill</span></div><ul class="tips">${F.tips.map((x) => `<li>${x}</li>`).join('')}</ul>` : ''}`
+    + table(['Check', 'Yours', 'Goal', ''], F.checks.map((c) => [c.name, c.value, c.want, c.ok ? 'Good' : 'Low']).map((r) => (/Time conv|Each conv|Trips/.test(r[0]) && r[3] === 'Low' ? [r[0], r[1], r[2], 'Check'] : r)), 1) + table(['Gather', 'Bag', 'Result'], F.gathers.map((g) => [hm(g.t), g.text, FILL_NAMES[g.level]])) + `<p>Only Pine Tree without field boost counts (${F.skipped} other gathers left out). It does not apply with tad sync, glitter extend or honeyday. Numbers from the Blue Hive Guide (BSGH) and Reading Hourly Reports by ayu.</p>`;
+}
+function show(day) {
+  const D = ALL[day], g = sum(D.rows.filter((r) => r.k === 'Gathering'), (r) => r.d), tile = (l, v) => `<section><span>${l}</span><b>${v}</b></section>`;
+  $('tiles').innerHTML = tile('Honey earned', big(D.honey)) + tile('Honey per hour', big(D.perHour)) + tile('Macro running', dur(D.run)) + tile('Time gathering', pct(g, D.run)) + tile('Current honey', D.last ? big(D.last) : '-');
+  $('fill').innerHTML = fill(D); $('min').innerHTML = honeyMin(D); $('hour').innerHTML = honeyHour(D); $('time').innerHTML = time(D); $('boost').innerHTML = boosts(D); $('field').innerHTML = fields(D);
+}
+const list = Object.keys(ALL);
+if (!list.length) document.querySelector('main').innerHTML = '<section><h2>No data yet</h2><p>Start the macro, wait some minutes and open STATS REPORT.bat again.</p></section>';
+else {
+  $('day').innerHTML = list.slice().reverse().map((d) => `<option>${d}</option>`).join(''); $('day').onchange = (e) => show(e.target.value); show(list[list.length - 1]);
+  const row = list.map((d) => [d.slice(5), ALL[d].perHour, `${d}\n${big(ALL[d].perHour)} honey per hour\n${big(ALL[d].honey)} honey in ${dur(ALL[d].run)}`]);
+  $('days').innerHTML = (list.length > 1 ? columns(row, 'Honey per hour by day') : none('The comparison starts with the second day')) + table(['Day', 'Honey', 'Macro running', 'Honey per hour', 'Gathering'], list.slice().reverse().map((d) => { const D = ALL[d]; return [d, big(D.honey), dur(D.run), big(D.perHour), pct(sum(D.rows.filter((r) => r.k === 'Gathering'), (r) => r.d), D.run)]; }), 1);
+}
+// ---- the note next to the mouse, also with the keyboard
+const tip = $('tip'); let hot = null;
+function note(el, x, y) { if (hot && hot !== el) hot.querySelectorAll('line,circle').forEach((n) => n.setAttribute('opacity', 0)); hot = el; tip.className = el ? 'on' : ''; if (!el) return; if (el.classList.contains('pt')) el.querySelectorAll('line,circle').forEach((n) => n.setAttribute('opacity', 1)); tip.textContent = el.dataset.tip; const w = tip.offsetWidth, h = tip.offsetHeight; tip.style.left = Math.max(6, Math.min(innerWidth - w - 6, x + 14)) + 'px'; tip.style.top = (y - h - 12 < 6 ? y + 18 : y - h - 12) + 'px'; }
+addEventListener('pointermove', (e) => note(e.target.closest && e.target.closest('[data-tip]'), e.clientX, e.clientY));
+addEventListener('focusin', (e) => { const el = e.target.closest('[data-tip]'); if (el) { const b = el.getBoundingClientRect(); note(el, b.x + b.width / 2, b.y + 20); } else note(null); });
+</script>
+</body>
+</html>
